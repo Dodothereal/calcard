@@ -84,6 +84,24 @@ func (m *mockRepo) CountContactsByUserID(ctx context.Context, userID uint) (int6
 	return 0, nil
 }
 
+func TestCreateContactUseCase_NilAddressBookReturnsAccessError(t *testing.T) {
+	repo := new(mockRepo)
+	uc := addressbookuc.NewCreateContactUseCase(repo)
+	ctx := context.Background()
+
+	repo.On("GetByID", ctx, uint(10)).Return((*addressbook.AddressBook)(nil), nil).Once()
+
+	obj, err := uc.Execute(ctx, addressbookuc.CreateContactInput{
+		AddressBookID: 10,
+		UserID:        1,
+		VCardData:     "BEGIN:VCARD\nVERSION:3.0\nFN:Jane Doe\nEND:VCARD",
+	})
+
+	assert.Nil(t, obj)
+	assert.EqualError(t, err, "address book not found or access denied")
+	repo.AssertExpectations(t)
+}
+
 func TestExportUseCase_Execute(t *testing.T) {
 	repo := new(mockRepo)
 	uc := addressbookuc.NewExportUseCase(repo)
